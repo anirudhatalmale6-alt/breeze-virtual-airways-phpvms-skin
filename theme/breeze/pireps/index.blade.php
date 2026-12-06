@@ -13,22 +13,29 @@
     $depSearch = substr($depSearch, 0, 5);
     $depTotal = null;
 
-    if ($depSearch !== '') {
-        $withTrashed = function ($query) {
-            return $query->withTrashed();
-        };
+    // 100 reports per page (phpVMS shows 15), for the normal list and the search alike.
+    $perPage = 100;
 
-        $depQuery = \App\Models\Pirep::with([
-                'aircraft'    => $withTrashed,
-                'airline'     => $withTrashed,
-                'arr_airport' => $withTrashed,
-                'dpt_airport' => $withTrashed,
-                'comments',
-                'fares',
-            ])
-            ->where('user_id', \Illuminate\Support\Facades\Auth::id())
-            ->where('state', '<>', \App\Models\Enums\PirepState::CANCELLED)
-            ->where('dpt_airport_id', $depSearch);
+    $withTrashed = function ($query) {
+        return $query->withTrashed();
+    };
+
+    $ownQuery = \App\Models\Pirep::with([
+            'aircraft'    => $withTrashed,
+            'airline'     => $withTrashed,
+            'arr_airport' => $withTrashed,
+            'dpt_airport' => $withTrashed,
+            'comments',
+            'fares',
+        ])
+        ->where('user_id', \Illuminate\Support\Facades\Auth::id())
+        ->where('state', '<>', \App\Models\Enums\PirepState::CANCELLED);
+
+    if ($depSearch === '') {
+        // The normal list: same reports and default order as phpVMS, just more per page.
+        $pireps = $ownQuery->sortable(['submitted_at' => 'desc'])->paginate($perPage)->withQueryString();
+    } else {
+        $ownQuery->where('dpt_airport_id', $depSearch);
 
         // phpVMS's own sorter writes a default sort (submitted_at) into the request,
         // so read the address the pilot actually used: only a column he clicked
@@ -36,16 +43,16 @@
         parse_str((string) request()->server('QUERY_STRING'), $depRawQuery);
         $depUserSort = isset($depRawQuery['sort']);
         if ($depUserSort) {
-            $depQuery->sortable();
+            $ownQuery->sortable();
         } else {
-            $depQuery->orderBy('arr_airport_id')->orderByDesc('submitted_at');
+            $ownQuery->orderBy('arr_airport_id')->orderByDesc('submitted_at');
             // The table builds its page links from the request, so drop the injected
             // default there too - otherwise page 2 would come back in date order.
             request()->query->remove('sort');
             request()->query->remove('direction');
         }
 
-        $pireps = $depQuery->paginate($pireps->perPage())
+        $pireps = $ownQuery->paginate($perPage)
             ->appends(array_intersect_key($depRawQuery, array_flip(['dep', 'sort', 'direction'])));
         $depTotal = $pireps->total();
     }
