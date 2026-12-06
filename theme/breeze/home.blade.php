@@ -396,15 +396,32 @@
 
         return ['tone' => 'air', 'icon' => 'bi-airplane-fill', 'label' => 'Cruise'];
     };
+
+    /*
+     * Seasonal banner: the Christmas artwork shows until the end of December
+     * 2026 (US Eastern), then the normal hero.jpg comes back by itself.
+     * The normal banner is cropped to 760px tall; the seasonal one is shown whole
+     * (navy either side on very wide screens) so its "Merry Christmas" ribbon at
+     * the bottom is never cut off.
+     */
+    $heroImage = '/assets/breeze/hero.jpg';
+    $heroWhole = false;
+    if (now('America/New_York')->lt(\Carbon\Carbon::parse('2027-01-01 00:00', 'America/New_York'))
+        && is_file(public_path('assets/breeze/hero-christmas.jpg'))) {
+        $heroImage = '/assets/breeze/hero-christmas.jpg';
+        $heroWhole = true;
+    }
 @endphp
 
 @section('fullwidth')
 
     {{-- ============================= HERO =============================== --}}
     {{-- Swap the artwork by replacing public/assets/breeze/hero.jpg. It carries the
-         wordmark and the tagline itself, so nothing is overlaid on top of it. --}}
+         wordmark and the tagline itself, so nothing is overlaid on top of it.
+         A seasonal image can stand in for a while: see $heroImage above. --}}
     <section class="bz-hero">
-        <img class="bz-hero__art" src="{{ public_asset('/assets/breeze/hero.jpg') }}"
+        <img class="bz-hero__art" src="{{ public_asset($heroImage) }}"
+            @if ($heroWhole) style="object-fit: contain;" @endif
             alt="{{ config('app.name') }} - Fly Further Together">
         <div class="bz-hero__cta">
             <div class="d-flex flex-wrap gap-2 justify-content-center">
