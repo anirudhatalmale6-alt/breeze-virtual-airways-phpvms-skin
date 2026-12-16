@@ -97,6 +97,13 @@
                         </li>
                     @endforeach
 
+                    {{-- Discord: the shared Breeze & Frontier server, same invite as the Frontier header --}}
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://discord.gg/Qm4Gn5uF6c" target="_blank" rel="noopener">
+                            <i class="bi bi-discord me-1"></i>Discord
+                        </a>
+                    </li>
+
                     @if (!Auth::check())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url('/register') }}">We Are Hiring!</a>
